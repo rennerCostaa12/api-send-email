@@ -1,16 +1,18 @@
 const express = require("express");
 const dotenv = require("dotenv");
+const cors = require("cors");
 const { Resend } = require("resend");
 
 dotenv.config();
 
 const app = express();
-const port = process.env.PORT;
+const port = process.env.PORT || 3000;
 const resendApiKey = process.env.RESEND_API_KEY;
 const emailFrom = process.env.RESEND_FROM_EMAIL;
 const emailTo = process.env.RESEND_TO_EMAIL;
 const resend = new Resend(resendApiKey);
 
+app.use(cors());
 app.use(express.json());
 
 app.get("/", (_request, response) => {
@@ -22,7 +24,7 @@ app.get("/", (_request, response) => {
 app.post("/send-email-portfolio", async (request, response) => {
   const { text, nameCustomer, emailCustomer } = request.body;
 
-    if (!nameCustomer || !emailCustomer || !text) {
+  if (!nameCustomer || !emailCustomer || !text) {
     return response.status(400).json({
       error: "Informe 'nameCustomer', 'emailCustomer', 'text'.",
     });
@@ -37,16 +39,16 @@ app.post("/send-email-portfolio", async (request, response) => {
   `;
 
   try {
-    const data = await resend.emails.send({
+    await resend.emails.send({
       from: emailFrom,
       to: emailTo,
+      replyTo: emailCustomer,
       subject: "Portfólio Renner Costa",
       html: templateEmail,
     });
 
     return response.status(200).json({
-      message: "Email enviado com sucesso.",
-      data,
+      message: "Email enviado com sucesso."
     });
   } catch (error) {
     return response.status(500).json({
@@ -56,6 +58,10 @@ app.post("/send-email-portfolio", async (request, response) => {
   }
 });
 
-app.listen(port, () => {
-  console.log(`Servidor executando na porta ${port}`);
-});
+if (require.main === module) {
+  app.listen(port, () => {
+    console.log(`Servidor executando na porta ${port}`);
+  });
+}
+
+module.exports = app;
